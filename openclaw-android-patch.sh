@@ -13,9 +13,26 @@ ROOTDIR="${ROOTDIR:-}"
 CHECK=0
 for a in "$@"; do case "$a" in --check) CHECK=1 ;; --help) sed -n '2,10p' "$0"; exit 0 ;; *) ROOTDIR="$a" ;; esac; done
 
+# 定位 openclaw 安装根目录（含 dist/gateway-lock-payload-*.mjs 的那一层）
+find_root() {
+  local bin cand i g
+  bin="$(readlink -f "$(command -v openclaw 2>/dev/null)" 2>/dev/null)"
+  [ -n "$bin" ] || return 1
+  cand="$bin"
+  for i in 1 2 3 4; do
+    cand="$(dirname "$cand")"
+    if ls "$cand"/dist/gateway-lock-payload-*.mjs >/dev/null 2>&1; then printf '%s' "$cand"; return 0; fi
+  done
+  if command -v npm >/dev/null 2>&1; then
+    g="$(npm root -g 2>/dev/null)/openclaw"
+    if ls "$g"/dist/gateway-lock-payload-*.mjs >/dev/null 2>&1; then printf '%s' "$g"; return 0; fi
+  fi
+  return 1
+}
+
 if [ -z "$ROOTDIR" ]; then
-  command -v openclaw >/dev/null || { echo "[patch] 找不到 openclaw，先 npm i -g openclaw@2026.12.2"; exit 1; }
-  ROOTDIR="$(dirname "$(dirname "$(readlink -f "$(command -v openclaw)")")")"
+  command -v openclaw >/dev/null || { echo "[patch] 找不到 openclaw 命令，先 npm i -g openclaw@2026.12.2"; exit 1; }
+  ROOTDIR="$(find_root)" || { echo "[patch] 定位不到 openclaw 安装目录，请显式指定：bash \"$0\" /path/to/node_modules/openclaw"; exit 1; }
 fi
 
 TARGET="$(ls "$ROOTDIR"/dist/gateway-lock-payload-*.mjs 2>/dev/null | head -1)"
