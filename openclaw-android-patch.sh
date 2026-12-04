@@ -40,8 +40,8 @@ TARGET="$(ls "$ROOTDIR"/dist/gateway-lock-payload-*.mjs 2>/dev/null | head -1)"
 echo "[patch] 目标: $TARGET"
 
 if [ "$CHECK" = 1 ]; then
-  grep -c "catch{return`4026531836`}" "$TARGET" | sed 's/^/[patch] pid-ns 回退命中数: /'
-  grep -c "catch{return`a1b2c3d4e5f60718293a4b5c6d7e8f90`}" "$TARGET" | sed 's/^/[patch] boot_id 回退命中数: /'
+  grep -c -F 'catch{return`4026531836`}' "$TARGET" | sed 's/^/[patch] pid-ns 回退命中数: /'
+  grep -c -F 'catch{return`a1b2c3d4e5f60718293a4b5c6d7e8f90`}' "$TARGET" | sed 's/^/[patch] boot_id 回退命中数: /'
   exit 0
 fi
 
